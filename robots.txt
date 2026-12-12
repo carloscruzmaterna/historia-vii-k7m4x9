@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+# noindex via HTML meta tags; not an access control.
