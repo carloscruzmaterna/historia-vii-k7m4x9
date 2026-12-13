@@ -1885,7 +1885,7 @@ const DATA={
 };
 const KEY='historia-adaptive-v2';
 const LOCAL_VERSION='4.0-local';
-const verdicts={exact:'Zgodna z kluczem ścisłym',error:'Rozpoznano możliwy błąd',partial:'Możliwe braki – do utrwalenia',uncertain:'Nie można wiarygodnie ocenić',remember:'Nie pamiętam – do powtórki'};
+const verdicts={exact:'Zgodna z kluczem ścisłym',error:'Rozpoznano możliwy błąd',partial:'Do utrwalenia',uncertain:'Porównaj z wyjaśnieniem',remember:'Nie pamiętam – do powtórki'};
 function dueReview(r){return !!(r.reviewRequested||r.notRemembered||(r.localAssessment?r.localAssessment.verdict!=='exact':r.exact!==true));}
 const box=document.querySelector('.learn')?.closest('section');
 const section=document.querySelector('.open-item')?.closest('section');
@@ -1921,7 +1921,7 @@ function analyze(answer,q){
  return {hits,warnings,exact,verdict,matched,missing,ambiguous};
 }
 const css=el('style',`.recall32{margin-top:1rem}.recall32 .recall32-card{margin:.8rem 0;padding:1rem;border:1px solid #cbd9d5;border-radius:10px;background:#fff}.recall32-card h4{margin:.2rem 0 .6rem;color:#17575c;font-size:1.04rem}.recall32-card textarea{width:100%;min-height:100px;border:1px solid #9aafaa;border-radius:8px;padding:.7rem;font:inherit;resize:vertical;box-sizing:border-box}.recall32-actions{display:flex;gap:.55rem;flex-wrap:wrap;margin:.6rem 0}.recall32-actions button{font-size:.92rem}.recall32-status{color:#40535a;font-size:.88rem}.recall32-result{background:#eef5f2;padding:1rem;border-radius:8px;overflow-wrap:anywhere}.recall32-result:empty{display:none}.recall32-result p{white-space:pre-wrap}.recall32-result select{width:100%;font:inherit;margin:.5rem 0}.recall32-warning{border-left:3px solid #97652d;padding-left:.7rem}.recall32-legacy[hidden]{display:none!important}.recall32-check{display:block;font-size:.92rem}.recall32-summary{font-weight:600}.recall32-model{border-left:3px solid #176369;padding-left:1rem}.recall32 .recall32-level{border-top:1px solid #ccd9d5;padding-top:.8rem;margin-top:1.5rem}.recall32-alias{display:block;height:0;scroll-margin-top:16px}.recall32-card{scroll-margin-top:16px}.recall32-extra{margin-top:1rem}@media print{.recall32-actions,.recall32-card textarea,.recall32-result select,.recall32-export{display:none!important}}`);document.head.append(css);
-const container=el('div','','recall32');container.dataset.version='4.0-local';
+const container=el('div','','recall32');container.dataset.version='4.0.1-local';
 container.append(el('p','Najpierw przeczytaj opowieść podsumowującą lekcję. Potem odpowiadaj własnymi słowami, bez podglądania. Po odpowiedzi sprawdź wskazówki i pełne wyjaśnienie. W razie trudności wybierz „Nie pamiętam”.'),el('p','Nie musisz wystawiać sobie oceny. Sprawdzanie działa na tym urządzeniu, bez AI i bez wysyłania odpowiedzi. Przy dłuższych wypowiedziach podaje wskazówki, nie pewną ocenę.','recall32-status'));
 const meter=el('progress');meter.max=questions.length;meter.value=0;meter.setAttribute('aria-label','Liczba pytań z zapisaną próbą');const summary=el('p','','recall32-summary');summary.setAttribute('aria-live','polite');container.append(meter,summary);
 const mapBox=el('div','','recall32-extra');container.append(mapBox);
@@ -1940,13 +1940,14 @@ function show(r,previous=false,fromArchive=false){const thisRender=++renderId;fb
 fb.append(el('h4','Twoja odpowiedź'),el('p',r.answer||'Nie pamiętam — brak odpowiedzi.'));
 const assessment=analyze(r.answer||'',q);
 if(r.notRemembered){fb.append(el('p','Warto powtórzyć temat. Przeczytaj wyjaśnienie i wróć do pytania później.'));}else if(!fromArchive){
-fb.append(el('h4',verdicts[assessment.verdict]));
-if(assessment.exact===true)fb.append(el('p','Krótka odpowiedź odpowiada kluczowi.'));
-else {fb.append(el('p','Reguły nie rozumieją całej wypowiedzi. Wykryte pojęcia nie dowodzą poprawności zdań.'));
-if(assessment.matched.length&&!assessment.ambiguous)fb.append(el('h4','Rozpoznane zagadnienia (nie potwierdzenie poprawności)'),el('p',assessment.matched.join(' • ')));
-if(assessment.missing.length)fb.append(el('h4','Co warto jeszcze sprawdzić'),el('p',assessment.missing.join(' • ')));
+if(assessment.exact===true)fb.append(el('h4','Poprawna krótka odpowiedź'),el('p','Krótka odpowiedź odpowiada kluczowi.'));
+else {
+if(assessment.verdict==='error')fb.append(el('h4','Możliwy błąd – sprawdź'));
+if(assessment.verdict==='uncertain')fb.append(el('p','Porównaj swoją odpowiedź z wyjaśnieniem poniżej.'));
+if(assessment.matched.length&&!assessment.ambiguous)fb.append(el('h4','Rozpoznane zagadnienia'),el('p',assessment.matched.join(' • ')));
+if(assessment.missing.length&&!assessment.ambiguous)fb.append(el('h4','Co warto jeszcze sprawdzić'),el('p',assessment.missing.join(' • ')));
 if(!q.criteria.length)fb.append(el('p','To pytanie wymaga własnego uzasadnienia. Nie ma jednej prawidłowej opinii.'));}
-for(const w of assessment.warnings)fb.append(el('p',w,'recall32-warning'));
+if(!assessment.ambiguous)for(const w of assessment.warnings)fb.append(el('p',w,'recall32-warning'));
 }
 fb.append(el('h4','Pełna odpowiedź wzorcowa'),el('p',q.model,'recall32-model'));const link=el('a','Wróć do właściwego fragmentu lekcji');link.href='#'+q.anchor;fb.append(link);
 if(!previous){const msg=el('p',r.persisted?'Zapisano próbę w tej przeglądarce.':'Zapis lokalny niedostępny – pobierz raport przed zamknięciem.','recall32-status');fb.append(msg);const mark=button(r.reviewRequested?'Usuń własne oznaczenie powtórki':'Zapisz do powtórki',()=>{r.reviewRequested=!r.reviewRequested;mark.textContent=r.reviewRequested?'Usuń własne oznaczenie powtórki':'Zapisz do powtórki';msg.textContent=write(r,true)?'Zapisano w tej przeglądarce.':'Zapis lokalny niedostępny – pobierz raport.';statusText();count()});fb.append(mark)}
